@@ -46,7 +46,6 @@ export default function LoginScreen() {
     setLoading(true);
     try {
       const success = await login(data.dni, data.password);
-      console.log(success);
       if (success) {
         router.replace("/(tabs)/home");
       } else {
