@@ -5,21 +5,45 @@ import {
 } from "@react-navigation/native";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import { useEffect } from "react";
 import "react-native-reanimated";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { ParkingProvider } from "@/src/context/ParkingContext";
 import { ThemeProvider as CustomThemeProvider, useTheme } from "@/src/context/ThemeContext";
 import { UserProvider } from "@/src/context/UserContext";
-// import { ParkingProvider } from '../src/context/ParkingContext';
-// import { UserProvider } from '../src/context/UserContext';
 
-export const unstable_settings = {
-  anchor: "(tabs)",
-};
+// 🚨 COMENTAR O ELIMINAR ESTA LÍNEA QUE CAUSA EL PROBLEMA 404
+// export const unstable_settings = {
+//   anchor: "(tabs)",
+// };
 
 function AppContent() {
   const { colorScheme } = useTheme();
+
+  // 🔀 AGREGAR REDIRECCIÓN AUTOMÁTICA AL LOGIN
+  useEffect(() => {
+    // Verificar si el usuario está autenticado
+    // Si no tienes un context de auth, puedes verificar AsyncStorage aquí
+    // const checkAuth = async () => {
+    //   try {
+    //     // Ejemplo: const token = await AsyncStorage.getItem('authToken');
+    //     // if (!token) {
+    //     //   router.replace('/(auth)/login');
+    //     // } else {
+    //     //   router.replace('/(tabs)');
+    //     // }
+        
+    //     // Por ahora, siempre redirigir al login
+    //     router.replace('/(auth)/login');
+    //   } catch (error) {
+    //     console.log('Error checking auth:', error);
+    //     router.replace('/(auth)/login');
+    //   }
+    // };
+
+    // checkAuth();
+  }, []);
 
   return (
     <ThemeProvider
@@ -52,6 +76,10 @@ function AppContent() {
         <Stack.Screen
           name="subscriptions"
           options={{ title: "Suscripciones", headerBackTitle: "Atrás" }}
+        />
+        <Stack.Screen
+        name="+not-found"
+        options={{ title: "No Encontrado", headerBackTitle: "Atrás", headerShown: false }}
         />
       </Stack>
       <StatusBar style={colorScheme === "dark" ? "light" : "dark"} />

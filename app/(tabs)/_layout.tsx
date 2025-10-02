@@ -3,6 +3,7 @@ import { Tabs } from "expo-router";
 import React from "react";
 
 import { HapticTab } from "@/components/haptic-tab";
+import { colors } from "@/src/theme/colors";
 import { useThemeColor } from "../../hooks/use-theme-color";
 import { useTheme } from "../../src/context/ThemeContext";
 import { useUser } from "../../src/context/UserContext";
@@ -13,7 +14,7 @@ export default function TabLayout() {
   
   // Get themed colors
   const backgroundColor = useThemeColor({}, 'background');
-  const tintColor = useThemeColor({}, 'tint');
+  // const tintColor = useThemeColor({}, 'tint');
   const iconColor = useThemeColor({}, 'icon');
   const borderColor = useThemeColor({
     light: '#E5E5E5',
@@ -27,7 +28,7 @@ export default function TabLayout() {
   return (
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor: tintColor,
+        tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: iconColor,
         headerShown: false,
         tabBarButton: HapticTab,

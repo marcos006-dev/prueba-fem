@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "FEM Estacionamiento",
-    "slug": "fem-estacionamiento-formosa",
+    "name": "FEM Formosa",
+    "slug": "fem-mobile",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -9,28 +9,33 @@
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "splash": {
-      "image": "./assets/images/splash.png",
+      "image": "./assets/images/splash-icon.png",
       "resizeMode": "contain",
-      "backgroundColor": "#2563EB"
+      "backgroundColor": "#00D4AA"
     },
-    "assetBundlePatterns": [
-      "**/*"
-    ],
+    "assetBundlePatterns": ["**/*"],
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.fem.estacionamiento.formosa"
+      "bundleIdentifier": "com.fem.estacionamiento.formosa",
+      "icon": {
+        "borderRadius": 22.37
+      }
     },
     "android": {
       "package": "com.fem.estacionamiento.formosa",
       "versionCode": 1,
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
-        "backgroundColor": "#2563EB"
+        "backgroundColor": "#00D4AA",
+        "borderRadius": 50
       },
       "permissions": [
         "ACCESS_FINE_LOCATION",
-        "ACCESS_COARSE_LOCATION"
-      ]
+        "ACCESS_COARSE_LOCATION",
+        "FOREGROUND_SERVICE",
+        "INTERNET"
+      ],
+      "usesCleartextTraffic": true
     },
     "web": {
       "favicon": "./assets/images/favicon.png",
@@ -38,13 +43,14 @@
     },
     "plugins": [
       "expo-router",
+      "@maplibre/maplibre-react-native",
       [
         "expo-splash-screen",
         {
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 200,
           "resizeMode": "contain",
-          "backgroundColor": "#2563EB"
+          "backgroundColor": "#00D4AA"
         }
       ]
     ],
@@ -56,8 +62,9 @@
         "origin": false
       },
       "eas": {
-        "projectId": "your-project-id-here"
+        "projectId": "0adeb7e1-fb6f-4989-9e92-67c85c30baf4"
       }
-    }
+    },
+    "owner": "marcosdev006"
   }
 }

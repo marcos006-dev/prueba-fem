@@ -1,4 +1,5 @@
 // app/(auth)/register.tsx
+import { Footer } from "@/components/footer";
 import { Ionicons } from "@expo/vector-icons";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { router } from "expo-router";
@@ -9,6 +10,7 @@ import {
   Alert,
   KeyboardAvoidingView,
   Platform,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -28,6 +30,7 @@ export default function RegisterScreen() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [acceptTerms, setAcceptTerms] = useState(false);
 
   const {
     control,
@@ -47,6 +50,14 @@ export default function RegisterScreen() {
   });
 
   const onSubmit = async (data: RegistrationForm) => {
+    if (!acceptTerms) {
+      Alert.alert(
+        "Aviso",
+        "Debes aceptar los Términos y Condiciones y la Política de Privacidad."
+      );
+      return;
+    }
+
     setLoading(true);
     try {
       // Mock registration API call
@@ -60,7 +71,7 @@ export default function RegisterScreen() {
             text: "OK",
             onPress: () => router.replace("/login"),
           },
-        ],
+        ]
       );
     } catch (error) {
       Alert.alert("Error", "Ocurrió un error al registrar la cuenta");
@@ -237,6 +248,43 @@ export default function RegisterScreen() {
               )}
             />
 
+            {/* ✅ Términos y condiciones adaptados */}
+<View style={styles.termsContainer}>
+  <Pressable
+    onPress={() => setAcceptTerms(!acceptTerms)}
+    style={{ flexDirection: "row", flex: 1 }}
+  >
+    {/* Checkbox */}
+    <View
+      style={[
+        styles.checkbox,
+        { backgroundColor: acceptTerms ? colors.primary : "transparent" },
+      ]}
+    >
+      {acceptTerms && <Text style={styles.checkboxCheck}>✓</Text>}
+    </View>
+
+    {/* Texto clickeable */}
+    <View style={styles.termsTextContainer}>
+      <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
+        <Text style={styles.termsText}>Acepto los </Text>
+        <Text
+          style={styles.link}
+          onPress={() => router.push("/(auth)/termsAndConditions")}
+        >
+          Términos y Condiciones
+        </Text>
+        <Text style={styles.termsText}> y la </Text>
+        <Text
+          style={styles.link}
+          onPress={() => router.push("/(auth)/privacyPolicy")}
+        >
+          Política de Privacidad
+        </Text>
+      </View>
+    </View>
+  </Pressable>
+</View>
             <Button
               title="Crear Cuenta"
               onPress={handleSubmit(onSubmit)}
@@ -254,6 +302,7 @@ export default function RegisterScreen() {
               />
             </View>
           </View>
+        <Footer showVersion />
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -323,5 +372,38 @@ const styles = StyleSheet.create({
   },
   loginButton: {
     paddingHorizontal: 32,
+  },
+  termsContainer: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    marginBottom: 16,
+  },
+  checkbox: {
+    width: 18,
+    height: 18,
+    borderWidth: 1,
+    borderColor: colors.textSecondary,
+    borderRadius: 4,
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: 8,
+    marginTop: 2,
+  },
+  checkboxCheck: {
+    color: "white",
+    fontSize: 12,
+    fontWeight: "bold",
+  },
+  termsTextContainer: {
+    flex: 1,
+  },
+  termsText: {
+    fontSize: 14,
+    color: colors.textSecondary,
+    lineHeight: 18,
+  },
+  link: {
+    color: colors.primary,
+    textDecorationLine: "underline",
   },
 });

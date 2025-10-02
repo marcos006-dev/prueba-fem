@@ -1,5 +1,5 @@
 // app/(auth)/login.tsx
-import { Ionicons } from "@expo/vector-icons";
+import { Footer } from "@/components/footer";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -110,13 +110,13 @@ export default function LoginScreen() {
                   onBlur={onBlur}
                   secureTextEntry={!showPassword}
                   error={errors.password?.message}
-                  rightIcon={
-                    <Ionicons
-                      name={showPassword ? "eye-off" : "eye"}
-                      size={20}
-                      color={colors.textSecondary}
-                    />
-                  }
+                  // rightIcon={
+                  //   <Ionicons
+                  //     name={showPassword ? "eye-off" : "eye"}
+                  //     size={20}
+                  //     color={colors.textSecondary}
+                  //   />
+                  // }
                   onRightIconPress={() => setShowPassword(!showPassword)}
                 />
               )}
@@ -147,6 +147,7 @@ export default function LoginScreen() {
               />
             </View>
           </View>
+          <Footer showVersion />
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>

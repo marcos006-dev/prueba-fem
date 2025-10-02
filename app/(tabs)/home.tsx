@@ -32,8 +32,8 @@ export default function HomeScreen() {
 
   // Theme colors
   const backgroundColor = useThemeColor({}, 'background');
-  const textColor = useThemeColor({}, 'text');
-  const tintColor = useThemeColor({}, 'tint');
+  // const textColor = useThemeColor({}, 'text');
+  // const tintColor = useThemeColor({}, 'tint');
   const iconColor = useThemeColor({}, 'icon');
   const surfaceColor = useThemeColor({
     light: colors.surface,
@@ -242,7 +242,7 @@ export default function HomeScreen() {
                 <Ionicons
                   name={action.icon as any}
                   size={24}
-                  color={tintColor}
+                  color={colors.primary}
                 />
                 <ThemedText style={styles.quickActionText}>{action.title}</ThemedText>
               </TouchableOpacity>
@@ -268,7 +268,7 @@ export default function HomeScreen() {
                         {item.endTime ? ` Finalizada` : " En curso"}
                       </ThemedText>
                     </View>
-                    <ThemedText style={[styles.activityCost, { color: tintColor }]}>${item.cost}</ThemedText>
+                    <ThemedText style={[styles.activityCost, { color: colors.primary }]}>${item.cost}</ThemedText>
                   </View>
                 </Card>
               )}

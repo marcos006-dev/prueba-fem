@@ -15,6 +15,7 @@ import {
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
 
+import { colors } from "@/src/theme/colors";
 import { ThemedText } from "../../components/themed-text";
 import { ThemedView } from "../../components/themed-view";
 import { useThemeColor } from "../../hooks/use-theme-color";
@@ -30,7 +31,7 @@ export default function MoreScreen() {
   // Get themed colors
   const backgroundColor = useThemeColor({}, 'background');
   const textColor = useThemeColor({}, 'text');
-  const tintColor = useThemeColor({}, 'tint');
+  // const tintColor = useThemeColor({}, 'tint');
   const iconColor = useThemeColor({}, 'icon');
   const surfaceColor = useThemeColor({ 
     light: '#F5F5F5', 
@@ -240,7 +241,7 @@ export default function MoreScreen() {
           <View style={dynamicStyles.profileCard}>
             <View style={styles.profileHeader}>
               <View style={[styles.avatar, { backgroundColor: borderColor }]}>
-                <Ionicons name="person" size={32} color={tintColor} />
+                <Ionicons name="person" size={32} color={colors.primary} />
               </View>
               <View style={styles.profileInfo}>
                 <ThemedText style={styles.userName}>{user?.name}</ThemedText>
@@ -259,8 +260,8 @@ export default function MoreScreen() {
                   style={styles.addVehicleButton}
                   onPress={() => router.push("/add-vehicle")}
                 >
-                  <Ionicons name="add" size={20} color={tintColor} />
-                  <ThemedText style={[styles.addVehicleText, { color: tintColor }]}>Agregar</ThemedText>
+                  <Ionicons name="add" size={20} color={colors.primary} />
+                  <ThemedText style={[styles.addVehicleText, { color: colors.primary }]}>Agregar</ThemedText>
                 </TouchableOpacity>
               </View>
               <View style={styles.vehicleInfo}>
@@ -268,7 +269,7 @@ export default function MoreScreen() {
                   <Ionicons
                     name={selectedVehicle.type === "car" ? "car" : "bicycle"}
                     size={24}
-                    color={tintColor}
+                    color={colors.primary}
                   />
                 </View>
                 <View style={styles.vehicleDetails}>

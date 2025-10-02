@@ -9,7 +9,7 @@ import {
   TouchableOpacity,
   View
 } from 'react-native';
-import MapView, { Marker, Polyline } from 'react-native-maps';
+import MapView, { Marker, Polyline, Region } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
@@ -21,8 +21,8 @@ import { Card } from '../../src/ui';
 // Map Display Configuration - Visual settings only
 const MAP_DISPLAY_CONFIG = {
   camera3D: {
-    pitch: 60,           // 3D viewing angle (0-90°)
-    altitude: 300,        // Camera height (lower = closer zoom)
+    pitch: 90,           // 3D viewing angle (0-90°)
+    altitude: 700,        // Camera height (lower = closer zoom)
   },
   camera2D: {
     pitch: 0,            // Flat 2D view
@@ -79,50 +79,98 @@ const VehicleTriangle = ({
   </View>
 );
 
-// (Opcional) Polígonos: dejé tu ejemplo original
-const parkingZones = [
-  {
-    id: '1',
-    name: 'Centro - Cuadra 1',
-    coordinates: [
-      { latitude: -26.184, longitude: -58.172 },
-      { latitude: -26.184, longitude: -58.171 },
-      { latitude: -26.185, longitude: -58.171 },
-      { latitude: -26.185, longitude: -58.172 },
-    ],
-    availability: 'high',
-    cost: 100,
-    timeLimit: 120,
-  },
-  {
-    id: '2',
-    name: 'Centro - Cuadra 2',
-    coordinates: [
-      { latitude: -26.185, longitude: -58.174 },
-      { latitude: -26.185, longitude: -58.173 },
-      { latitude: -26.186, longitude: -58.173 },
-      { latitude: -26.186, longitude: -58.174 },
-    ],
-    availability: 'medium',
-    cost: 100,
-    timeLimit: 120,
-  },
-  {
-    id: '3',
-    name: 'Plaza San Martín',
-    coordinates: [
-      { latitude: -26.183, longitude: -58.175 },
-      { latitude: -26.183, longitude: -58.174 },
-      { latitude: -26.184, longitude: -58.174 },
-      { latitude: -26.184, longitude: -58.175 },
-    ],
-    availability: 'low',
-    cost: 150,
-    timeLimit: 90,
-  },
-];
+// Función para calcular el ángulo de rotación de la línea
+const getLineRotation = (
+  startCoord: { latitude: number; longitude: number },
+  endCoord: { latitude: number; longitude: number }
+): number => {
+  const deltaLat = endCoord.latitude - startCoord.latitude;
+  const deltaLng = endCoord.longitude - startCoord.longitude;
+  
+  // Calcular ángulo en radianes y convertir a grados
+  const angleRad = Math.atan2(deltaLat, deltaLng);
+  const angleDeg = (angleRad * 180) / Math.PI;
+  
+  // Ajustar para que 0° sea hacia arriba (norte)
+  return angleDeg + 90;
+};
 
-// ✅ Segmentos tipo Leaflet (uno por disponibilidad) usando tus coords de Belgrano 200–299
+// Componente de Auto Estacionado con rotación
+const ParkedCarIcon = ({ color, rotation }: { color: string; rotation: number }) => (
+  <View style={[
+    styles.parkedCar, 
+    { 
+      backgroundColor: color,
+      transform: [{ rotate: `${rotation}deg` }]
+    }
+  ]}>
+    <Ionicons name="car" size={12} color="white" />
+  </View>
+);
+
+// Función para obtener la cantidad de autos según disponibilidad
+const getCarCountByAvailability = (availability: string): number => {
+  switch (availability) {
+    case 'high': return 2;    // Pocos autos = alta disponibilidad
+    case 'medium': return 4;  // Algunos autos = media disponibilidad  
+    case 'low': return 6;     // Muchos autos = poca disponibilidad
+    case 'none': return 8;    // Lleno de autos = no disponible
+    default: return 0;
+  }
+};
+
+// Función para calcular posiciones a lo largo de una línea (evitando esquinas)
+const getPositionsAlongLine = (
+  startCoord: { latitude: number; longitude: number },
+  endCoord: { latitude: number; longitude: number },
+  count: number
+): { latitude: number; longitude: number; rotation: number }[] => {
+  if (count <= 0) return [];
+  
+  const positions: { latitude: number; longitude: number; rotation: number }[] = [];
+  const rotation = getLineRotation(startCoord, endCoord);
+  
+  // Margen desde las esquinas (20% del segmento desde cada extremo)
+  const margin = 0.2;
+  const usableLength = 1 - (2 * margin); // 60% de la línea es utilizable
+  
+  if (count === 1) {
+    // Un solo auto en el centro
+    positions.push({
+      latitude: startCoord.latitude + (endCoord.latitude - startCoord.latitude) * 0.5,
+      longitude: startCoord.longitude + (endCoord.longitude - startCoord.longitude) * 0.5,
+      rotation,
+    });
+    return positions;
+  }
+  
+  // Distribuir los autos en la zona utilizable (evitando esquinas)
+  for (let i = 0; i < count; i++) {
+    // Posición dentro del área utilizable (entre margin y 1-margin)
+    const positionInUsableArea = i / (count - 1); // De 0 a 1 en el área utilizable
+    const actualPosition = margin + (positionInUsableArea * usableLength);
+    
+    // Pequeña variación perpendicular a la línea para realismo
+    const perpOffset = (Math.random() - 0.5) * 0.00002;
+    
+    // Calcular vector perpendicular normalizado
+    const deltaLat = endCoord.latitude - startCoord.latitude;
+    const deltaLng = endCoord.longitude - startCoord.longitude;
+    const length = Math.sqrt(deltaLat * deltaLat + deltaLng * deltaLng);
+    const perpLat = -deltaLng / length * perpOffset;
+    const perpLng = deltaLat / length * perpOffset;
+    
+    positions.push({
+      latitude: startCoord.latitude + (deltaLat * actualPosition) + perpLat,
+      longitude: startCoord.longitude + (deltaLng * actualPosition) + perpLng,
+      rotation,
+    });
+  }
+  
+  return positions;
+};
+
+// Segmentos con datos de autos estacionados
 const streetSegments = [
   {
     id: 'seg-high',
@@ -175,15 +223,13 @@ export default function MapScreen() {
 
   // Theme colors
   const backgroundColor = useThemeColor({}, 'background');
-  const textColor = useThemeColor({}, 'text');
-  const tintColor = useThemeColor({}, 'tint');
   const iconColor = useThemeColor({}, 'icon');
 
   const [location, setLocation] = useState<Location.LocationObject | null>(
     null
   );
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [selectedZone, setSelectedZone] = useState<any>(null); // reuso para segmento también
+  const [selectedZone, setSelectedZone] = useState<any>(null);
 
   // Permission and loading states
   const [permissionGranted, setPermissionGranted] = useState<boolean | null>(
@@ -192,19 +238,52 @@ export default function MapScreen() {
   const [isLoadingLocation, setIsLoadingLocation] = useState(true);
 
   // Navigation mode states
-  const [navigationMode, setNavigationMode] = useState(true); // Default to navigation mode
+  const [navigationMode, setNavigationMode] = useState(true);
   const [heading, setHeading] = useState(0);
   const [mapRef, setMapRef] = useState<MapView | null>(null);
   const [isToggling, setIsToggling] = useState(false);
   const [userInteracted, setUserInteracted] = useState(false);
+  
+  // Guardar la región actual del mapa
+  const [currentMapRegion, setCurrentMapRegion] = useState<Region | null>(null);
+
+  // Estado para generar posiciones de autos
+  const [carPositions, setCarPositions] = useState<{
+    [segmentId: string]: { latitude: number; longitude: number; color: string; rotation: number }[]
+  }>({});
+
+  // Generar posiciones de autos cuando se monta el componente
+  useEffect(() => {
+    const positions: typeof carPositions = {};
+    
+    streetSegments.forEach((segment) => {
+      const carCount = getCarCountByAvailability(segment.availability);
+      const color = getZoneColor(segment.availability);
+      
+      if (carCount > 0 && segment.coords.length >= 2) {
+        const carPositionsForSegment = getPositionsAlongLine(
+          segment.coords[0],
+          segment.coords[segment.coords.length - 1],
+          carCount
+        );
+        
+        positions[segment.id] = carPositionsForSegment.map(pos => ({
+          ...pos,
+          color
+        }));
+      }
+    });
+    
+    setCarPositions(positions);
+  }, []);
 
   // Dynamic styles
   const shadowColor = useThemeColor(
     {
-      light: '#000000',    // Black shadow for light mode
-      dark: '#FFFFFF',     // White shadow for dark mode
+      light: '#000000',
+      dark: '#FFFFFF',
     },
-    'text'  // Use text color as fallback for better contrast
+    'text'
   );
 
   const requestLocationPermissions = async () => {
@@ -225,6 +304,19 @@ export default function MapScreen() {
       let location = await Location.getCurrentPositionAsync({});
       setLocation(location);
       setIsLoadingLocation(false);
+
+      // Establecer región inicial
+      const initialRegion = {
+        latitude: location.coords.latitude,
+        longitude: location.coords.longitude,
+        latitudeDelta: navigationMode 
+          ? MAP_DISPLAY_CONFIG.zoom.navigation.latitudeDelta 
+          : MAP_DISPLAY_CONFIG.zoom.normal.latitudeDelta,
+        longitudeDelta: navigationMode 
+          ? MAP_DISPLAY_CONFIG.zoom.navigation.longitudeDelta 
+          : MAP_DISPLAY_CONFIG.zoom.normal.longitudeDelta,
+      };
+      setCurrentMapRegion(initialRegion);
 
       // Set initial 3D camera view if navigation mode is enabled
       setTimeout(() => {
@@ -269,6 +361,14 @@ export default function MapScreen() {
             mapRef &&
             newLocation.coords
           ) {
+            const newRegion = {
+              latitude: newLocation.coords.latitude,
+              longitude: newLocation.coords.longitude,
+              latitudeDelta: MAP_DISPLAY_CONFIG.zoom.navigation.latitudeDelta,
+              longitudeDelta: MAP_DISPLAY_CONFIG.zoom.navigation.longitudeDelta,
+            };
+            setCurrentMapRegion(newRegion);
+
             mapRef.animateCamera(
               {
                 center: {
@@ -329,25 +429,46 @@ export default function MapScreen() {
     }
   };
 
-  // Handle location update with 3D camera
+  // Handle location update with 3D camera - usar ubicación fija
   const updateLocationAndCamera = async () => {
     try {
-      let newLocation = await Location.getCurrentPositionAsync({});
-      setLocation(newLocation);
+      // ✅ USAR UBICACIÓN FIJA EN LUGAR DE GPS
+      const fixedLocation = {
+        coords: {
+          latitude: -26.187095,
+          longitude: -58.172167,
+          heading: 0,
+        }
+      } as Location.LocationObject;
+      
+      setLocation(fixedLocation);
 
       // Reset user interaction to resume following
       setUserInteracted(false);
 
+      // Actualizar región a la ubicación fija
+      const userRegion = {
+        latitude: fixedLocation.coords.latitude,
+        longitude: fixedLocation.coords.longitude,
+        latitudeDelta: navigationMode 
+          ? MAP_DISPLAY_CONFIG.zoom.navigation.latitudeDelta 
+          : MAP_DISPLAY_CONFIG.zoom.normal.latitudeDelta,
+        longitudeDelta: navigationMode 
+          ? MAP_DISPLAY_CONFIG.zoom.navigation.longitudeDelta 
+          : MAP_DISPLAY_CONFIG.zoom.normal.longitudeDelta,
+      };
+      setCurrentMapRegion(userRegion);
+
       // If navigation mode is active, update camera to 3D view
-      if (navigationMode && mapRef && newLocation.coords) {
+      if (navigationMode && mapRef) {
         mapRef.animateCamera(
           {
             center: {
-              latitude: newLocation.coords.latitude,
-              longitude: newLocation.coords.longitude,
+              latitude: fixedLocation.coords.latitude,
+              longitude: fixedLocation.coords.longitude,
             },
             pitch: MAP_DISPLAY_CONFIG.camera3D.pitch,
-            heading: newLocation.coords.heading || heading,
+            heading: fixedLocation.coords.heading || heading,
             altitude: MAP_DISPLAY_CONFIG.camera3D.altitude,
           },
           { duration: MAP_DISPLAY_CONFIG.animations.manual }
@@ -358,9 +479,21 @@ export default function MapScreen() {
     }
   };
 
-  // Handle navigation mode toggle with debounce
+  // Handle region change to track current map position
+  const handleRegionChangeComplete = (region: Region) => {
+    setCurrentMapRegion(region);
+    
+    // Reset user interaction after some time to resume following
+    setTimeout(() => {
+      if (navigationMode) {
+        setUserInteracted(false);
+      }
+    }, MAP_DISPLAY_CONFIG.ui.userInteractionTimeout);
+  };
+
+  // Handle navigation mode toggle with debounce - usa región actual
   const toggleNavigationMode = () => {
-    if (isToggling) return; // Prevent multiple rapid toggles
+    if (isToggling) return;
 
     setIsToggling(true);
     const newMode = !navigationMode;
@@ -369,28 +502,28 @@ export default function MapScreen() {
     // Reset user interaction when toggling modes
     setUserInteracted(false);
 
-    if (mapRef && location?.coords) {
+    if (mapRef && currentMapRegion) {
       if (newMode) {
-        // Entering navigation mode - set 3D camera
+        // Entering navigation mode - set 3D camera EN LA REGIÓN ACTUAL
         mapRef.animateCamera(
           {
             center: {
-              latitude: location.coords.latitude,
-              longitude: location.coords.longitude,
+              latitude: currentMapRegion.latitude,
+              longitude: currentMapRegion.longitude,
             },
             pitch: MAP_DISPLAY_CONFIG.camera3D.pitch,
-            heading: location.coords.heading || heading,
+            heading: location?.coords.heading || heading,
             altitude: MAP_DISPLAY_CONFIG.camera3D.altitude,
           },
           { duration: MAP_DISPLAY_CONFIG.animations.modeToggle }
         );
       } else {
-        // Exiting navigation mode - return to normal view
+        // Exiting navigation mode - return to normal view EN LA REGIÓN ACTUAL
         mapRef.animateCamera(
           {
             center: {
-              latitude: location.coords.latitude,
-              longitude: location.coords.longitude,
+              latitude: currentMapRegion.latitude,
+              longitude: currentMapRegion.longitude,
             },
             pitch: MAP_DISPLAY_CONFIG.camera2D.pitch,
             heading: MAP_DISPLAY_CONFIG.camera2D.heading,
@@ -406,8 +539,8 @@ export default function MapScreen() {
   };
 
   const initialRegion = {
-    latitude: location?.coords.latitude || -26.1862,
-    longitude: location?.coords.longitude || -58.172,
+    latitude: -26.187095,  // ✅ UBICACIÓN FIJA
+    longitude: -58.172167, // ✅ UBICACIÓN FIJA
     latitudeDelta: navigationMode 
       ? MAP_DISPLAY_CONFIG.zoom.navigation.latitudeDelta 
       : MAP_DISPLAY_CONFIG.zoom.normal.latitudeDelta,
@@ -531,21 +664,14 @@ export default function MapScreen() {
           pitchEnabled={true}
           rotateEnabled={true}
           onPanDrag={() => setUserInteracted(true)}
-          onRegionChangeComplete={() => {
-            // Reset user interaction after some time to resume following
-            setTimeout(() => {
-              if (navigationMode) {
-                setUserInteracted(false);
-              }
-            }, MAP_DISPLAY_CONFIG.ui.userInteractionTimeout);
-          }}
+          onRegionChangeComplete={handleRegionChangeComplete}
         >
-          {/* Marcador posición usuario - Triángulo en modo navegación */}
+                    {/* Marcador posición usuario - Triángulo en modo navegación */}
           {location && navigationMode && (
             <Marker
               coordinate={{
-                latitude: location.coords.latitude,
-                longitude: location.coords.longitude,
+                latitude: -26.187095, // CORREGIDO - MISMA UBICACIÓN FIJA
+                longitude: -58.172167, // CORREGIDO - MISMA UBICACIÓN FIJA
               }}
               title="Mi vehículo"
               description="Navegando"
@@ -560,15 +686,15 @@ export default function MapScreen() {
           {location && !navigationMode && (
             <Marker
               coordinate={{
-                latitude: location.coords.latitude,
-                longitude: location.coords.longitude,
+                latitude: -26.187095, // CORREGIDO - MISMA UBICACIÓN FIJA
+                longitude: -58.172167, // CORREGIDO - MISMA UBICACIÓN FIJA
               }}
               title="Mi ubicación"
               description="Estás aquí"
             />
           )}
 
-          {/* 🔴 POLYLINES (tramos) */}
+          {/* POLYLINES (tramos) */}
           {streetSegments.map((seg) => (
             <Polyline
               key={seg.id}
@@ -582,18 +708,22 @@ export default function MapScreen() {
             />
           ))}
 
-          {/* (Opcional) Polígonos – si querés mantenerlos, descomentá */}
-          {/* {parkingZones.map((zone) => (
-            <Polygon
-              key={zone.id}
-              coordinates={zone.coordinates}
-              fillColor={`${getZoneColor(zone.availability)}40`}
-              strokeColor={getZoneColor(zone.availability)}
-              strokeWidth={2}
-              tappable
-              onPress={() => setSelectedZone(zone)}
-            />
-          ))} */}
+          {/* Iconos de autos estacionados con rotación */}
+          {Object.entries(carPositions).map(([segmentId, cars]) =>
+            cars.map((car, index) => (
+              <Marker
+                key={`car-${segmentId}-${index}`}
+                coordinate={{
+                  latitude: car.latitude,
+                  longitude: car.longitude,
+                }}
+                anchor={{ x: 0.5, y: 0.5 }}
+                zIndex={100} // Para que aparezcan sobre las líneas
+              >
+                <ParkedCarIcon color={car.color} rotation={car.rotation} />
+              </Marker>
+            ))
+          )}
         </MapView>
 
         {/* Leyenda */}
@@ -645,7 +775,7 @@ export default function MapScreen() {
         </View>
       </View>
 
-      {/* Card de info (reutilizo para segmento/polígono) */}
+      {/* Card de info */}
       {selectedZone && (
         <Card style={styles.zoneInfoCard}>
           <View style={styles.zoneInfoHeader}>
@@ -667,6 +797,19 @@ export default function MapScreen() {
               />
               <ThemedText style={styles.zoneInfoText}>
                 {getAvailabilityText(selectedZone.availability)}
+              </ThemedText>
+            </View>
+
+            {/* Mostrar cantidad de autos estacionados */}
+            <View style={styles.zoneInfoRow}>
+              <Ionicons
+                name="people"
+                size={16}
+                color={iconColor}
+                style={{ marginRight: 8 }}
+              />
+              <ThemedText style={styles.zoneInfoText}>
+                {getCarCountByAvailability(selectedZone.availability)} autos estacionados
               </ThemedText>
             </View>
 
@@ -757,9 +900,9 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     padding: 12,
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.15,  // Slightly more visible shadow
-    shadowRadius: 6,      // Softer shadow
-    elevation: 4,         // Better Android elevation
+    shadowOpacity: 0.15,
+    shadowRadius: 6,
+    elevation: 4,
   },
   legendTitle: {
     fontSize: 14,
@@ -832,6 +975,20 @@ const styles = StyleSheet.create({
     borderRadius: 3,
     backgroundColor: '#fff',
     top: 10,
+  },
+
+  // Estilos para autos estacionados
+  parkedCar: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    justifyContent: 'center',
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.3,
+    shadowRadius: 3,
+    elevation: 3,
   },
 
   // Navigation controls

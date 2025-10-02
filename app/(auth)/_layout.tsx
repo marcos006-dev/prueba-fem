@@ -18,6 +18,21 @@ export default function AuthLayout() {
           headerShown: false,
         }}
       />
+      <Stack.Screen
+        name="termsAndConditions"
+        options={{
+          title: "Términos y Condiciones",
+          headerShown: false,
+        }}
+      />
+
+      <Stack.Screen
+        name="privacyPolicy"
+        options={{
+          title: "Política de Privacidad",
+          headerShown: false,
+        }}
+      />
     </Stack>
   );
 }
